@@ -374,7 +374,7 @@ def phase_name(phase):
     for i in range(len(names) - 1):
         if names[i][0] < deg < names[i + 1][0]:
             return names[i + 1][1] if (deg - names[i][0]) > 22.5 else names[i][1]
-    return "—"
+    return "-"
 
 
 def main():
@@ -392,14 +392,14 @@ async def _main():
 
     def make_font(size, bold=False):
         if IN_BROWSER:
-            return pygame.font.Font(None, int(size * 1.25))
+            return pygame.font.Font(None, size + 4)
         try:
             f = pygame.font.SysFont("consolas,menlo,monospace", size, bold=bold)
             if f is None or f.size("A")[0] <= 0:
                 raise RuntimeError("bad sysfont")
             return f
         except Exception:
-            return pygame.font.Font(None, int(size * 1.25))
+            return pygame.font.Font(None, size + 4)
 
     font = make_font(18)
     big_font = make_font(24, bold=True)
@@ -620,15 +620,6 @@ async def _main():
             screen.blit(glow, (0, 0))
         pygame.draw.circle(screen, SUN_COLOR, SUN_POS, SUN_RADIUS)
 
-        # Light rays hint.
-        for y_off in range(-160, 161, 40):
-            pygame.draw.line(
-                screen, (60, 55, 30),
-                (SUN_POS[0] + SUN_RADIUS + 4, SUN_POS[1] + y_off),
-                (SUN_POS[0] + SUN_RADIUS + 60, SUN_POS[1] + y_off),
-                1,
-            )
-
         # Shadow cones (umbra + penumbra) drawn on a transparent surface.
         shadow_surf = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         if earth_pen:
@@ -711,37 +702,51 @@ async def _main():
             ecl = "Lunar eclipse (partial)"
             ecl_color = (255, 180, 120)
         else:
-            ecl = "—"
+            ecl = "-"
             ecl_color = (140, 140, 160)
 
-        info_lines = [
-            (f"Moon orbit angle: {math.degrees(moon_angle):6.1f}°", font, TEXT),
-            (f"Phase angle:      {math.degrees(phase):6.1f}°",      font, TEXT),
-            (f"Illuminated:      {k * 100:5.1f}%",                  font, TEXT),
-            (f"Phase:            {phase_name(phase)}",              big_font, (255, 230, 140)),
-            ("", font, TEXT),
-            (f"Viewer angle:     {math.degrees(viewer_angle):6.1f}°", font, TEXT),
-            (f"Local:            {local_time}, moon "
-             f"{'up' if moon_above_horizon else 'down'}",            font, TEXT),
-            (f"Eclipse:          {ecl}",                            font, ecl_color),
-            ("", font, TEXT),
+        # Two-column rows: (label, value, font, color) — value drawn at a fixed x offset
+        # so columns align even with proportional fonts. A row whose label is None is
+        # rendered as a single-column line (used for help text). An empty tuple is a gap.
+        info_rows = [
+            ("Moon orbit angle:", f"{math.degrees(moon_angle):6.1f} deg", font, TEXT),
+            ("Phase angle:",      f"{math.degrees(phase):6.1f} deg",      font, TEXT),
+            ("Illuminated:",      f"{k * 100:5.1f}%",                     font, TEXT),
+            ("Phase:",            phase_name(phase),                      big_font, (255, 230, 140)),
+            None,
+            ("Viewer angle:",     f"{math.degrees(viewer_angle):6.1f} deg", font, TEXT),
+            ("Local:",            f"{local_time}, moon "
+                                  f"{'up' if moon_above_horizon else 'down'}", font, TEXT),
+            ("Eclipse:",          ecl,                                     font, ecl_color),
+            None,
         ]
         if month_sim:
             sim_day = sim_seconds / MONTH_REAL_SECONDS * SYNODIC_DAYS
-            info_lines.append(
-                (f"Month sim:  Day {sim_day:5.2f} / {SYNODIC_DAYS:.2f}"
-                 f"  (×{sim_speed:.2f})",
+            info_rows.append(
+                ("Month sim:",
+                 f"Day {sim_day:5.2f} / {SYNODIC_DAYS:.2f}  (x{sim_speed:.2f})",
                  font, (160, 230, 160))
             )
-        info_lines.extend([
-            ("← →  rotate moon       drag moon",                    font, TEXT),
-            ("A  D  move viewer      drag viewer",                  font, TEXT),
-            ("M: month sim   Space: auto-orbit   +/- speed   R reset",
+        help_lines = [
+            ("Left/Right: rotate moon       drag moon",             font, TEXT),
+            ("A / D: move viewer            drag viewer",           font, TEXT),
+            ("M: month sim   Space: auto-orbit   +/- speed   R: reset",
              font, TEXT),
-        ])
+        ]
+
+        x_label = 14
+        x_value = 170     # aligned column for all values
         y = 14
-        for line, f, color in info_lines:
-            screen.blit(f.render(line, True, color), (14, y))
+        for row in info_rows:
+            if row is None:
+                y += font.get_height() // 2 + 2
+                continue
+            label, value, f, color = row
+            screen.blit(f.render(label, True, color), (x_label, y))
+            screen.blit(f.render(value, True, color), (x_value, y))
+            y += f.get_height() + 2
+        for line, f, color in help_lines:
+            screen.blit(f.render(line, True, color), (x_label, y))
             y += f.get_height() + 2
 
         # Caption above panel.
