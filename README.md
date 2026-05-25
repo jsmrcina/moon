@@ -10,6 +10,30 @@ pip install -r requirements.txt
 python moon_phases.py
 ```
 
+## Publishing to the web (pygbag + itch.io)
+
+The game is already pygbag-ready (`main.py` is the async entry point). To
+rebuild the web bundle:
+
+```bash
+pip install pygbag
+# Build runs from the `moon-phases/` source folder so it doesn't ingest the
+# .venv. Output ends up in moon-phases/build/web/.
+python -m pygbag --build --ume_block 0 moon-phases
+```
+
+Then zip the four files in `moon-phases/build/web/` (`index.html`,
+`favicon.png`, `moon-phases.apk`, `moon-phases.tar.gz`) and upload as an
+HTML5 game on itch.io:
+
+1. itch.io → *Upload new project*
+2. Kind of project: **HTML**
+3. Upload the zip and tick **"This file will be played in the browser"**
+4. Set viewport to **1100 × 700** (the game's window size) and enable fullscreen
+5. Save & publish — share the URL
+
+A pre-built `moon-phases-itch.zip` is generated next to this README.
+
 ## Controls
 
 - **Left / Right arrows** — rotate the Moon around the Earth

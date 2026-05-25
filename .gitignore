@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+web-cache/
+moon-phases/build/
+moon-phases-itch.zip
