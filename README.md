@@ -1,0 +1,55 @@
+# Sun / Earth / Moon Phase Simulator
+
+A small interactive 2D model (top-down view) showing the Sun, Earth, and Moon,
+and how the Moon's phase changes as it orbits the Earth.
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+python moon_phases.py
+```
+
+## Controls
+
+- **Left / Right arrows** — rotate the Moon around the Earth
+- **A / D** — move the viewer around Earth's surface (the red triangle)
+- **Mouse drag** — grab the Moon *or* the viewer and drag to reposition
+- **Space** — toggle auto-orbit animation (moon only)
+- **M** — toggle **month simulation**: ~29.5 days compressed into 60 s of real
+  time, with both the Moon orbiting and the Earth spinning (so the viewer
+  whirls through ~29 day/night cycles while the Moon makes one full lap)
+- **+ / -** — change auto-orbit / month-sim speed
+- **R** — reset
+- **Esc** — quit
+
+The sky panel (bottom right) shows what the viewer sees overhead: the Sun and
+Moon at their correct altitudes above the local horizon. The Moon is rendered
+with the current phase; during a lunar eclipse it goes blood-red; during a
+solar eclipse a dark disk slides over the Sun (with a corona ring at totality).
+
+## How it works
+
+The Sun sits far to the left and lights any body from that direction. For the
+Moon, half its surface is always lit (the side facing the Sun). The fraction
+of that lit side visible from Earth depends on the Sun–Earth–Moon angle:
+
+- Moon between Earth and Sun → **New Moon** (and a solar eclipse along the
+  Moon's umbra path on Earth)
+- Moon opposite the Sun from Earth → **Full Moon** (and a lunar eclipse when
+  the Moon enters Earth's umbra)
+- 90° positions → **First / Last Quarter**
+
+Earth and Moon each cast a dark umbra cone (drawn behind them) plus a fainter
+penumbra. A solar eclipse is detected by computing the apparent angular sizes
+of the Sun and Moon from the viewer's location and their angular separation;
+a lunar eclipse is detected by checking whether the Moon's center is inside
+Earth's umbra. The viewer also has a local "day / night" and "moon up / down"
+state based on whether the Sun and Moon are above the local horizon.
+
+Note: In reality the Moon's orbit is tilted ~5° from the ecliptic, so eclipses
+only happen during the few alignments per year when the Sun, Earth and Moon
+are nearly colinear. In this simplified 2D coplanar model every new moon
+*does* produce a solar eclipse path on Earth and every full moon produces a
+lunar eclipse — useful for visualizing the geometry, but not how often
+eclipses really occur.
