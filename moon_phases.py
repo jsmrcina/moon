@@ -645,27 +645,21 @@ async def _main():
         draw_half_lit_body(screen, EARTH_POS, EARTH_RADIUS,
                            EARTH_LIT, EARTH_DARK, earth_light_angle)
 
-        # Stylized continents that rotate with the viewer, so the spin is
-        # visible during the month simulation. Each entry is
-        # (angle_offset_from_viewer, radial_fraction, size, color).
-        landmarks = [
-            (math.radians( 35), 0.78, 6, (90, 160, 90)),
-            (math.radians( 80), 0.62, 7, (110, 140, 75)),
-            (math.radians(135), 0.80, 5, (75, 135, 75)),
-            (math.radians(180), 0.55, 8, (130, 115, 70)),
-            (math.radians(225), 0.72, 5, (80, 145, 85)),
-            (math.radians(275), 0.65, 6, (95, 155, 90)),
-            (math.radians(320), 0.83, 4, (70, 125, 70)),
+        # Irregular polar ice cap centered on Earth. Because this is a top-down
+        # view looking at the rotation axis, the cap stays at the center but
+        # its irregular outline visibly rotates with the viewer.
+        ice_verts = [
+            (0.00, 13), (0.55, 16), (1.05, 10), (1.60, 14),
+            (2.15, 11), (2.70, 15), (3.20, 12), (3.75,  9),
+            (4.30, 14), (4.85, 11), (5.35, 15), (5.85, 12),
         ]
-        lx_dir, ly_dir = math.cos(earth_light_angle), math.sin(earth_light_angle)
-        for off, rf, sz, lit_col in landmarks:
-            ang = viewer_angle + off
-            ux, uy = math.cos(ang), math.sin(ang)
-            px = EARTH_POS[0] + EARTH_RADIUS * rf * ux
-            py = EARTH_POS[1] + EARTH_RADIUS * rf * uy
-            is_lit = (ux * lx_dir + uy * ly_dir) > 0
-            col = lit_col if is_lit else tuple(c // 3 + 8 for c in lit_col)
-            pygame.draw.circle(screen, col, (int(px), int(py)), sz)
+        cap_pts = [
+            (EARTH_POS[0] + r * math.cos(viewer_angle + off),
+             EARTH_POS[1] + r * math.sin(viewer_angle + off))
+            for off, r in ice_verts
+        ]
+        pygame.draw.polygon(screen, (235, 240, 245), cap_pts)
+        pygame.draw.polygon(screen, (170, 185, 210), cap_pts, width=1)
 
         pygame.draw.circle(screen, (40, 60, 100), EARTH_POS, EARTH_RADIUS, width=1)
 
