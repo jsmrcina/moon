@@ -36,12 +36,12 @@ SKY_NIGHT   = (10, 14, 35)
 SYNODIC_DAYS = 29.530589        # length of a synodic month in days
 MONTH_REAL_SECONDS = 60.0       # how long the 1-month sim takes in wall time
 
-SUN_POS    = (90, HEIGHT // 2)
-SUN_RADIUS = 55
-EARTH_POS  = (WIDTH // 2 + 80, HEIGHT // 2)
-EARTH_RADIUS = 38
-MOON_RADIUS  = 20      # slightly enlarged so the Moon's umbra can reach Earth
-ORBIT_RADIUS = 180
+SUN_POS    = (100, HEIGHT // 2)
+SUN_RADIUS = 60
+EARTH_POS  = (WIDTH // 2 + 110, HEIGHT // 2)
+EARTH_RADIUS = 44
+MOON_RADIUS  = 22      # slightly enlarged so the Moon's umbra can reach Earth
+ORBIT_RADIUS = 220
 
 
 def draw_half_lit_body(surface, center, radius, lit_color, dark_color, light_angle):
@@ -674,9 +674,9 @@ async def _main():
         # view looking at the rotation axis, the cap stays at the center but
         # its irregular outline visibly rotates with the viewer.
         ice_verts = [
-            (0.00, 13), (0.55, 16), (1.05, 10), (1.60, 14),
-            (2.15, 11), (2.70, 15), (3.20, 12), (3.75,  9),
-            (4.30, 14), (4.85, 11), (5.35, 15), (5.85, 12),
+            (0.00, 15), (0.55, 19), (1.05, 12), (1.60, 17),
+            (2.15, 13), (2.70, 18), (3.20, 14), (3.75, 11),
+            (4.30, 16), (4.85, 13), (5.35, 18), (5.85, 14),
         ]
         cap_pts = [
             (EARTH_POS[0] + r * math.cos(viewer_angle + off),
