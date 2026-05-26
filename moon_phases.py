@@ -422,6 +422,7 @@ async def _main():
     month_sim = False
     sim_seconds = 0.0
     sim_speed = 1.0
+    eclipses_enabled = False
 
     # Preallocate alpha surfaces reused every frame to avoid GC churn in WASM.
     shadow_surf = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
@@ -445,6 +446,8 @@ async def _main():
                     auto_moon = not auto_moon
                 elif event.key == pygame.K_e:
                     auto_earth = not auto_earth
+                elif event.key == pygame.K_c:
+                    eclipses_enabled = not eclipses_enabled
                 elif event.key == pygame.K_m:
                     month_sim = not month_sim
                     if month_sim:
@@ -570,7 +573,7 @@ async def _main():
         # Lunar eclipse: Moon center inside Earth's umbra region.
         lunar_eclipse = False
         lunar_partial = False
-        if earth_cone is not None:
+        if eclipses_enabled and earth_cone is not None:
             along, perp, urad = umbra_radius_at(earth_cone, (moon_x, moon_y))
             if urad > 0 and perp < urad - MOON_RADIUS * 0.4:
                 lunar_eclipse = True
@@ -599,7 +602,7 @@ async def _main():
             viewer_zenith[0] * v_to_sun_vec[0]
             + viewer_zenith[1] * v_to_sun_vec[1]
         ) > 0
-        if sun_above_horizon and v_to_moon_d < v_to_sun_d:
+        if eclipses_enabled and sun_above_horizon and v_to_moon_d < v_to_sun_d:
             if sep < sun_ang_r + moon_ang_r:
                 # Some overlap.
                 if moon_ang_r >= sun_ang_r and sep <= moon_ang_r - sun_ang_r:
@@ -653,14 +656,15 @@ async def _main():
 
         # Shadow cones (umbra + penumbra) drawn on the preallocated alpha surface.
         shadow_surf.fill((0, 0, 0, 0))
-        if earth_pen:
-            pygame.draw.polygon(shadow_surf, PENUMBRA, earth_pen)
-        if moon_pen:
-            pygame.draw.polygon(shadow_surf, PENUMBRA, moon_pen)
-        if earth_cone:
-            pygame.draw.polygon(shadow_surf, SHADOW_CLR, earth_cone["tri"])
-        if moon_cone:
-            pygame.draw.polygon(shadow_surf, SHADOW_CLR, moon_cone["tri"])
+        if eclipses_enabled:
+            if earth_pen:
+                pygame.draw.polygon(shadow_surf, PENUMBRA, earth_pen)
+            if moon_pen:
+                pygame.draw.polygon(shadow_surf, PENUMBRA, moon_pen)
+            if earth_cone:
+                pygame.draw.polygon(shadow_surf, SHADOW_CLR, earth_cone["tri"])
+            if moon_cone:
+                pygame.draw.polygon(shadow_surf, SHADOW_CLR, moon_cone["tri"])
         screen.blit(shadow_surf, (0, 0))
 
         # Moon orbit.
@@ -747,7 +751,10 @@ async def _main():
         # HUD info text.
         k = (1 - math.cos(phase)) / 2
         local_time = "Day" if sun_above_horizon else "Night"
-        if solar_eclipse_kind:
+        if not eclipses_enabled:
+            ecl = "off (press C)"
+            ecl_color = (140, 140, 160)
+        elif solar_eclipse_kind:
             ecl = f"SOLAR ECLIPSE ({solar_eclipse_kind}, {solar_coverage*100:.0f}%)"
             ecl_color = ECLIPSE_HI
         elif lunar_eclipse:
@@ -757,7 +764,7 @@ async def _main():
             ecl = "Lunar eclipse (partial)"
             ecl_color = (255, 180, 120)
         else:
-            ecl = "-"
+            ecl = "none"
             ecl_color = (140, 140, 160)
 
         # Two-column rows: (label, value, font, color) — value drawn at a fixed x offset
@@ -786,7 +793,8 @@ async def _main():
             ("Left/Right: rotate moon       drag moon",             font, TEXT),
             ("A / D: move viewer            drag viewer",           font, TEXT),
             ("Space: auto-orbit moon        E: auto-spin earth",    font, TEXT),
-            ("M: month sim     +/- speed     R: reset",             font, TEXT),
+            ("C: toggle eclipses           M: month sim",           font, TEXT),
+            ("+/- speed     R: reset",                              font, TEXT),
         ]
 
         x_label = 14
