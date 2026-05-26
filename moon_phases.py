@@ -618,11 +618,18 @@ async def _main():
         # --- Draw ---
         screen.fill(BG)
 
-        # Sun glow.
-        for i, alpha in enumerate([20, 35, 60]):
+        # Sun glow (each ring pulses with a different period for a subtle "alive" feel).
+        t_pulse = pygame.time.get_ticks() / 1000.0
+        ring_specs = [
+            # (alpha, base_radius_offset, pulse_period_s, pulse_phase, pulse_amp_px)
+            (20, 40, 2.3, 0.0, 5),
+            (35, 30, 3.1, 1.7, 4),
+            (60, 20, 4.7, 2.9, 3),
+        ]
+        for alpha, base, period, ph, amp in ring_specs:
+            r = SUN_RADIUS + base + amp * math.sin(2 * math.pi * t_pulse / period + ph)
             glow = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-            pygame.draw.circle(glow, (*SUN_GLOW, alpha),
-                               SUN_POS, SUN_RADIUS + 40 - i * 10)
+            pygame.draw.circle(glow, (*SUN_GLOW, alpha), SUN_POS, int(r))
             screen.blit(glow, (0, 0))
         pygame.draw.circle(screen, SUN_COLOR, SUN_POS, SUN_RADIUS)
 
