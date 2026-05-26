@@ -535,7 +535,13 @@ async def _main():
         moon_light_angle  = angle_to_sun(moon_x, moon_y)
 
         earth_dir_from_moon = math.atan2(EARTH_POS[1] - moon_y, EARTH_POS[0] - moon_x)
-        phase = (earth_dir_from_moon - moon_light_angle) % (2 * math.pi)
+        # Phase angle convention used by `k = (1 - cos φ)/2` and `phase_name`:
+        #   φ = 0   -> New Moon  (Moon between Sun and Earth)
+        #   φ = π   -> Full Moon (Moon opposite the Sun)
+        # The bare angle (earth_dir_from_moon - moon_light_angle) measures the
+        # Sun-Moon-Earth angle AT the Moon, which is the supplement of the
+        # phase angle, so we add π.
+        phase = (earth_dir_from_moon - moon_light_angle + math.pi) % (2 * math.pi)
 
         # --- Shadow cones ---
         earth_cone = umbra_cone(SUN_POS, SUN_RADIUS, EARTH_POS, EARTH_RADIUS)
