@@ -6,7 +6,7 @@ import traceback
 
 async def _boot():
     pygame.init()
-    screen = pygame.display.set_mode((1100, 700))
+    screen = pygame.display.set_mode((1280, 720))
     # Yield once so the browser attaches to the SDL canvas before we draw.
     pygame.display.flip()
     await asyncio.sleep(0)

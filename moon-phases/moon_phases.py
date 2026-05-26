@@ -11,7 +11,7 @@ import math
 import sys
 import pygame
 
-WIDTH, HEIGHT = 1100, 700
+WIDTH, HEIGHT = 1280, 720
 FPS = 60
 
 BG          = (8, 8, 20)
@@ -413,13 +413,21 @@ async def _main():
     # since sun is on the -x side... actually with sun at left, +x faces away
     # from sun = midnight).  Start at -pi/2 (top of earth) = dawn/dusk-ish.
     viewer_angle = -math.pi / 2
-    auto = False
-    auto_speed = 0.6  # radians per second
+    auto_moon = False
+    auto_moon_speed = 0.6
+    auto_earth = False
+    auto_earth_speed = 0.6
     dragging_moon = False
     dragging_viewer = False
     month_sim = False
-    sim_seconds = 0.0       # elapsed sim time in real seconds while month_sim
-    sim_speed = 1.0         # multiplier for the month-sim rate
+    sim_seconds = 0.0
+    sim_speed = 1.0
+
+    # Preallocate alpha surfaces reused every frame to avoid GC churn in WASM.
+    shadow_surf = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    # Sun ring glows: small surfaces sized to fit the largest pulsed radius.
+    glow_max_r = SUN_RADIUS + 50
+    glow_surf = pygame.Surface((glow_max_r * 2, glow_max_r * 2), pygame.SRCALPHA)
 
     running = True
     while running:
@@ -434,19 +442,24 @@ async def _main():
                     running = False
                     break
                 elif event.key == pygame.K_SPACE:
-                    auto = not auto
+                    auto_moon = not auto_moon
+                elif event.key == pygame.K_e:
+                    auto_earth = not auto_earth
                 elif event.key == pygame.K_m:
                     month_sim = not month_sim
                     if month_sim:
                         sim_seconds = 0.0
                         moon_angle = 0.0
                         viewer_angle = -math.pi / 2
-                        auto = False
+                        auto_moon = False
+                        auto_earth = False
                 elif event.key == pygame.K_r:
                     moon_angle = 0.0
                     viewer_angle = -math.pi / 2
-                    auto = False
-                    auto_speed = 0.6
+                    auto_moon = False
+                    auto_earth = False
+                    auto_moon_speed = 0.6
+                    auto_earth_speed = 0.6
                     month_sim = False
                     sim_seconds = 0.0
                     sim_speed = 1.0
@@ -454,12 +467,14 @@ async def _main():
                     if month_sim:
                         sim_speed = min(sim_speed * 1.25, 8.0)
                     else:
-                        auto_speed = min(auto_speed * 1.25, 8.0)
+                        auto_moon_speed = min(auto_moon_speed * 1.25, 8.0)
+                        auto_earth_speed = min(auto_earth_speed * 1.25, 8.0)
                 elif event.key == pygame.K_MINUS:
                     if month_sim:
                         sim_speed = max(sim_speed / 1.25, 0.1)
                     else:
-                        auto_speed = max(auto_speed / 1.25, 0.05)
+                        auto_moon_speed = max(auto_moon_speed / 1.25, 0.05)
+                        auto_earth_speed = max(auto_earth_speed / 1.25, 0.05)
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 mx, my = event.pos
                 moon_x = EARTH_POS[0] + ORBIT_RADIUS * math.cos(moon_angle)
@@ -484,8 +499,10 @@ async def _main():
                 viewer_angle -= 1.2 * dt
             if keys[pygame.K_d]:
                 viewer_angle += 1.2 * dt
-            if auto:
-                moon_angle += auto_speed * dt
+            if auto_moon:
+                moon_angle += auto_moon_speed * dt
+            if auto_earth:
+                viewer_angle += auto_earth_speed * dt
         else:
             # 1 synodic month compressed into MONTH_REAL_SECONDS seconds.
             # Moon: 1 orbit per month.  Earth rotates SYNODIC_DAYS times.
@@ -626,15 +643,16 @@ async def _main():
             (35, 30, 3.1, 1.7, 4),
             (60, 20, 4.7, 2.9, 3),
         ]
+        glow_cx = glow_max_r
         for alpha, base, period, ph, amp in ring_specs:
             r = SUN_RADIUS + base + amp * math.sin(2 * math.pi * t_pulse / period + ph)
-            glow = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-            pygame.draw.circle(glow, (*SUN_GLOW, alpha), SUN_POS, int(r))
-            screen.blit(glow, (0, 0))
+            glow_surf.fill((0, 0, 0, 0))
+            pygame.draw.circle(glow_surf, (*SUN_GLOW, alpha), (glow_cx, glow_cx), int(r))
+            screen.blit(glow_surf, (SUN_POS[0] - glow_cx, SUN_POS[1] - glow_cx))
         pygame.draw.circle(screen, SUN_COLOR, SUN_POS, SUN_RADIUS)
 
-        # Shadow cones (umbra + penumbra) drawn on a transparent surface.
-        shadow_surf = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        # Shadow cones (umbra + penumbra) drawn on the preallocated alpha surface.
+        shadow_surf.fill((0, 0, 0, 0))
         if earth_pen:
             pygame.draw.polygon(shadow_surf, PENUMBRA, earth_pen)
         if moon_pen:
@@ -767,8 +785,8 @@ async def _main():
         help_lines = [
             ("Left/Right: rotate moon       drag moon",             font, TEXT),
             ("A / D: move viewer            drag viewer",           font, TEXT),
-            ("M: month sim   Space: auto-orbit   +/- speed   R: reset",
-             font, TEXT),
+            ("Space: auto-orbit moon        E: auto-spin earth",    font, TEXT),
+            ("M: month sim     +/- speed     R: reset",             font, TEXT),
         ]
 
         x_label = 14
