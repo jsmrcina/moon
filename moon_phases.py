@@ -644,7 +644,37 @@ async def _main():
         # Earth (half-lit).
         draw_half_lit_body(screen, EARTH_POS, EARTH_RADIUS,
                            EARTH_LIT, EARTH_DARK, earth_light_angle)
+
+        # Stylized continents that rotate with the viewer, so the spin is
+        # visible during the month simulation. Each entry is
+        # (angle_offset_from_viewer, radial_fraction, size, color).
+        landmarks = [
+            (math.radians( 35), 0.78, 6, (90, 160, 90)),
+            (math.radians( 80), 0.62, 7, (110, 140, 75)),
+            (math.radians(135), 0.80, 5, (75, 135, 75)),
+            (math.radians(180), 0.55, 8, (130, 115, 70)),
+            (math.radians(225), 0.72, 5, (80, 145, 85)),
+            (math.radians(275), 0.65, 6, (95, 155, 90)),
+            (math.radians(320), 0.83, 4, (70, 125, 70)),
+        ]
+        lx_dir, ly_dir = math.cos(earth_light_angle), math.sin(earth_light_angle)
+        for off, rf, sz, lit_col in landmarks:
+            ang = viewer_angle + off
+            ux, uy = math.cos(ang), math.sin(ang)
+            px = EARTH_POS[0] + EARTH_RADIUS * rf * ux
+            py = EARTH_POS[1] + EARTH_RADIUS * rf * uy
+            is_lit = (ux * lx_dir + uy * ly_dir) > 0
+            col = lit_col if is_lit else tuple(c // 3 + 8 for c in lit_col)
+            pygame.draw.circle(screen, col, (int(px), int(py)), sz)
+
         pygame.draw.circle(screen, (40, 60, 100), EARTH_POS, EARTH_RADIUS, width=1)
+
+        # Viewer's local meridian: a thin line through Earth's center from the
+        # viewer to the antipode. Makes the rotation easy to track at a glance.
+        anti_x = EARTH_POS[0] - EARTH_RADIUS * viewer_zenith[0]
+        anti_y = EARTH_POS[1] - EARTH_RADIUS * viewer_zenith[1]
+        pygame.draw.line(screen, (160, 100, 100),
+                         (viewer_x, viewer_y), (anti_x, anti_y), 1)
 
         # Viewer marker on Earth's surface.
         vcolor = ECLIPSE_HI if solar_eclipse_kind else VIEWER_CLR
